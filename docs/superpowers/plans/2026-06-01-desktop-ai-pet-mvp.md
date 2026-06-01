@@ -10,6 +10,12 @@
 
 **关键决策（本次确定）：** 外形＝程序化小黄人（three.js 基本几何体，零外部资产）；首发厂商＝Anthropic / Claude（`AIProvider` 接口保持可替换，第 2 期再加多厂商）；单份计划覆盖整个第 1 期 MVP。
 
+**执行期修订（实际实现对本计划的偏离，均已验证）：**
+1. **存储 better-sqlite3 → `node:sqlite`**：better-sqlite3 12.10（最新版）无法对 Electron 42 的 V8 14.8 编译（V8 新增必填 `tag` 参数、`SetNativeDataProperty` 重载变更，源码编译 10 errors）。改用 Node 内置 `node:sqlite`（`DatabaseSync`）：零原生编译，已实测在 Electron 42 主进程（Node 24.15）与系统 Node 24.3 测试环境均可用；`@param` + bare-key + upsert 绑定语义与 better-sqlite3 一致。因此下文 **Task 5/6 的 Store 代码仅需**把 `import Database from 'better-sqlite3'; new Database(path)` 换成 `import { DatabaseSync } from 'node:sqlite'; new DatabaseSync(path)`，其余不变；并删除 `@electron/rebuild` 依赖与 `npm run rebuild` 脚本（Task 1 Step 2/3/7 中相关步骤作废）。Store 层封装，将来可随时换回。
+2. **`package.json` 不设 `"type": "module"`**：主/预加载走 electron-vite 默认 CJS 输出，保留 `__dirname` 可用，避免 ESM↔原生模块互操作问题。
+3. **pin `vite@7` + `@vitejs/plugin-react@5`**：最新 `vite@8` 与 `electron-vite@5` 的 peer 范围（`vite ^5||^6||^7`）冲突。
+4. **React 组件去掉 `: JSX.Element` 返回标注**：React 19 的 `@types/react` 不再暴露全局 `JSX` 命名空间，改用类型推断。
+
 ---
 
 ## 文件结构（决策锁定）
