@@ -13,6 +13,12 @@ beforeEach(() => {
     startChat: vi.fn().mockResolvedValue({ id: 'x' }),
     onChatDelta: vi.fn(() => () => {}),
     onChatDone: vi.fn(() => () => {}),
+    onSettingsOpen: vi.fn(() => () => {}),
+    onFilePrompt: vi.fn(() => () => {}),
+    onFileSensed: vi.fn(() => () => {}),
+    consumeFile: vi.fn(),
+    setSettingsActive: vi.fn(),
+    setPetBounds: vi.fn(),
     setHover: vi.fn()
   }
 })

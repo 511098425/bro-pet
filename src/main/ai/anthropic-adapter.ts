@@ -13,8 +13,8 @@ export class AnthropicAdapter implements AIProvider {
   readonly id = 'anthropic'
   private client: AnthropicClient
 
-  constructor(apiKey: string, client: AnthropicClient = new Anthropic({ apiKey })) {
-    this.client = client
+  constructor(apiKey: string, opts: { baseURL?: string; client?: AnthropicClient } = {}) {
+    this.client = opts.client ?? new Anthropic({ apiKey, ...(opts.baseURL ? { baseURL: opts.baseURL } : {}) })
   }
 
   async *chat(messages: ChatMessage[], systemPrompt: string, opts: ChatOpts): AsyncIterable<string> {

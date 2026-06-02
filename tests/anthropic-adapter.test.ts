@@ -17,7 +17,7 @@ describe('AnthropicAdapter', () => {
       }
     }
     const signal = new AbortController().signal
-    const adapter = new AnthropicAdapter('test-key', fakeClient)
+    const adapter = new AnthropicAdapter('test-key', { client: fakeClient })
 
     let text = ''
     for await (const chunk of adapter.chat([{ role: 'user', content: 'hi' }], 'sys', { model: 'claude-test', signal })) {

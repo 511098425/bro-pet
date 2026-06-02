@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import type { PetEventType, PetState } from '../../shared/types'
+import type { FileSensedPayload, PetEventType, PetState } from '../../shared/types'
 import { applyClip, selectClip } from './animator'
 import { fileDragTarget, fileDropMessage, isReadableTextFile, shouldTeaseFile } from './fileInteraction'
-import { pickFileTeaseLine } from './filePrompt'
+import { PET_DRAG_FILE_TEASE_LINE, pickFileTeaseLine, shouldPromptWhileDraggingPet } from './filePrompt'
 import { dragLoco, initialLoco, PET_SIZE, stepLoco, type Bounds } from './locomotion'
 import { buildMinion } from './minion'
 
@@ -11,17 +11,31 @@ interface Props {
   state: PetState | null
   onEvent: (type: Extract<PetEventType, 'pet' | 'drag'>) => void
   talking?: boolean
+  filePrompt?: { id: number; text: string } | null
+  sensedFile?: FileSensedPayload | null
+  onConsumeSensedFile?: () => void | Promise<void>
 }
 
-export function PetCanvas({ state, onEvent, talking = false }: Props) {
+export function PetCanvas({ state, onEvent, talking = false, filePrompt = null, sensedFile = null, onConsumeSensedFile }: Props) {
   const mountRef = useRef<HTMLDivElement>(null)
   const canvasHostRef = useRef<HTMLDivElement>(null)
   const stateRef = useRef<PetState | null>(state)
   const talkingRef = useRef(talking)
+  const sensedFileRef = useRef(sensedFile)
+  const onConsumeSensedFileRef = useRef(onConsumeSensedFile)
   const pettedUntilRef = useRef(0)
   const [bubble, setBubble] = useState('')
   stateRef.current = state
   talkingRef.current = talking
+  sensedFileRef.current = sensedFile
+  onConsumeSensedFileRef.current = onConsumeSensedFile
+
+  useEffect(() => {
+    if (!filePrompt) return
+    setBubble(filePrompt.text)
+    const timer = window.setTimeout(() => setBubble(''), 2800)
+    return () => window.clearTimeout(timer)
+  }, [filePrompt])
 
   useEffect(() => {
     const mount = mountRef.current
@@ -73,9 +87,11 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
       offsetX: 0,
       offsetY: 0
     }
+    let promptedDuringPetDrag = false
     const onDown = (e: PointerEvent): void => {
       e.preventDefault()
       mount.setPointerCapture(e.pointerId)
+      promptedDuringPetDrag = false
       dragging = {
         active: true,
         moved: false,
@@ -90,6 +106,10 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
       if (!dragging.active) return
       const distance = Math.hypot(e.clientX - dragging.startX, e.clientY - dragging.startY)
       if (distance > 6) dragging.moved = true
+      if (shouldPromptWhileDraggingPet(distance, promptedDuringPetDrag)) {
+        showBubble(PET_DRAG_FILE_TEASE_LINE)
+        promptedDuringPetDrag = true
+      }
       const now = performance.timeOrigin + performance.now()
       loco = dragLoco(loco, { x: e.clientX - dragging.offsetX, y: e.clientY - dragging.offsetY }, now, bounds)
       mount.style.transform = `translate(${loco.x}px, ${loco.y}px)`
@@ -99,6 +119,8 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
         mount.releasePointerCapture(e.pointerId)
         if (dragging.moved) {
           onEvent('drag')
+        } else if (sensedFileRef.current && onConsumeSensedFileRef.current) {
+          void onConsumeSensedFileRef.current()
         } else {
           onEvent('pet')
           pettedUntilRef.current = performance.timeOrigin + performance.now() + 800
@@ -112,7 +134,9 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
       if (!e.dataTransfer?.types.includes('Files')) return
       e.dataTransfer.dropEffect = 'copy'
       window.petApi.setHover(true)
-      fileDrag = { active: true, pointer: { x: e.clientX, y: e.clientY }, teased: fileDrag.teased }
+      const teased = fileDrag.teased
+      if (!teased) showBubble(pickFileTeaseLine())
+      fileDrag = { active: true, pointer: { x: e.clientX, y: e.clientY }, teased: true }
     }
     const onDrop = (e: DragEvent): void => {
       e.preventDefault()
@@ -126,6 +150,8 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
             .then((text) => showBubble(fileDropMessage(file, text)))
             .catch(() => showBubble(`${file.name} 我读不了，可能被系统拦住了。`))
         }
+      } else {
+        showBubble('我感觉到文件了，但系统没有把文件信息交给我。')
       }
       fileDrag = { active: false, pointer: { x: 0, y: 0 }, teased: false }
       window.petApi.setHover(false)
@@ -158,6 +184,7 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
 
     let raf = 0
     let last = performance.now()
+    let lastBoundsSent = 0
     const tickFrame = (): void => {
       const nowPerf = performance.now()
       const now = performance.timeOrigin + nowPerf
@@ -180,6 +207,10 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
         loco = stepLoco(loco, dt, now, bounds, Math.random)
       }
       mount.style.transform = `translate(${loco.x}px, ${loco.y}px)`
+      if (nowPerf - lastBoundsSent > 100) {
+        window.petApi.setPetBounds({ x: loco.x, y: loco.y, width: PET_SIZE, height: PET_SIZE })
+        lastBoundsSent = nowPerf
+      }
 
       const currentState = stateRef.current
       if (currentState) {
@@ -187,6 +218,7 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
           state: currentState,
           isWalking: loco.mode === 'walking',
           isTalking: talkingRef.current,
+          hasSensedFile: Boolean(sensedFileRef.current),
           pettedUntil: pettedUntilRef.current,
           now
         })
@@ -224,22 +256,45 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
         <div
           style={{
             position: 'absolute',
-            left: 120,
-            bottom: 128,
-            maxWidth: 210,
-            padding: '7px 10px',
-            borderRadius: 8,
-            background: 'rgba(24,24,28,0.86)',
-            color: '#fff',
-            font: '13px sans-serif',
-            lineHeight: 1.35,
+            left: 118,
+            bottom: 138,
+            maxWidth: 230,
+            padding: '10px 13px',
+            borderRadius: 16,
+            background: 'rgba(255,255,248,0.96)',
+            color: '#232323',
+            font: '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+            lineHeight: 1.42,
             pointerEvents: 'none',
-            boxShadow: '0 6px 18px rgba(0,0,0,0.22)'
+            border: '2px solid rgba(246,215,67,0.92)',
+            boxShadow: '0 10px 24px rgba(0,0,0,0.22), inset 0 -2px 0 rgba(0,0,0,0.05)',
+            transformOrigin: '12px 100%',
+            animation: 'broBubblePop 180ms ease-out'
           }}
         >
+          <span
+            style={{
+              position: 'absolute',
+              left: 12,
+              bottom: -9,
+              width: 18,
+              height: 18,
+              background: 'rgba(255,255,248,0.96)',
+              borderLeft: '2px solid rgba(246,215,67,0.92)',
+              borderBottom: '2px solid rgba(246,215,67,0.92)',
+              transform: 'rotate(-35deg)',
+              borderBottomLeftRadius: 5
+            }}
+          />
           {bubble}
         </div>
       )}
+      <style>
+        {`@keyframes broBubblePop {
+          0% { opacity: 0; transform: translateY(6px) scale(0.86); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }`}
+      </style>
     </div>
   )
 }

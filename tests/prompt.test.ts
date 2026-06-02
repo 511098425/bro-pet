@@ -12,6 +12,52 @@ describe('buildSystemPrompt', () => {
     const sys = buildSystemPrompt({ mood: 50, energy: 10, satiety: 50, activity: 50, updatedAt: 0 })
     expect(sys).toContain('犯困')
   })
+
+  it('把最近摄取文件摘要注入系统提示词', () => {
+    const sys = buildSystemPrompt(
+      { mood: 50, energy: 50, satiety: 50, activity: 50, updatedAt: 0 },
+      [{ name: 'plan.md', preview: '下周要准备演示', ingestedAt: 123 }]
+    )
+
+    expect(sys).toContain('[最近吃过的文件]')
+    expect(sys).toContain('plan.md：下周要准备演示')
+  })
+
+  it('把关系等级注入系统提示词', () => {
+    const sys = buildSystemPrompt(
+      { mood: 50, energy: 50, satiety: 50, activity: 50, updatedAt: 0 },
+      [],
+      { intimacy: 42, xp: 120, level: 2, updatedAt: 10 }
+    )
+
+    expect(sys).toContain('[关系] 亲密度 42/100；等级 2。')
+  })
+
+  it('把性格倾向注入系统提示词', () => {
+    const sys = buildSystemPrompt(
+      { mood: 50, energy: 50, satiety: 50, activity: 50, updatedAt: 0 },
+      [],
+      null,
+      { playful: 80, clingy: 30, curious: 75, updatedAt: 10 }
+    )
+
+    expect(sys).toContain('[性格]')
+    expect(sys).toContain('更调皮')
+    expect(sys).toContain('好奇心强')
+  })
+
+  it('把长期记忆注入系统提示词', () => {
+    const sys = buildSystemPrompt(
+      { mood: 50, energy: 50, satiety: 50, activity: 50, updatedAt: 0 },
+      [],
+      null,
+      null,
+      [{ content: '用户周五有面试', source: 'chat', createdAt: 1 }]
+    )
+
+    expect(sys).toContain('[长期记忆]')
+    expect(sys).toContain('用户周五有面试')
+  })
 })
 
 describe('buildMessages', () => {

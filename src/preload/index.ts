@@ -22,6 +22,24 @@ const api: PetApi = {
     ipcRenderer.on(IPC.chatDone, h)
     return () => ipcRenderer.removeListener(IPC.chatDone, h)
   },
+  onSettingsOpen: (cb) => {
+    const h = (): void => cb()
+    ipcRenderer.on(IPC.settingsOpen, h)
+    return () => ipcRenderer.removeListener(IPC.settingsOpen, h)
+  },
+  onFilePrompt: (cb) => {
+    const h = (_e: unknown, p: Parameters<typeof cb>[0]): void => cb(p)
+    ipcRenderer.on(IPC.filePrompt, h)
+    return () => ipcRenderer.removeListener(IPC.filePrompt, h)
+  },
+  onFileSensed: (cb) => {
+    const h = (_e: unknown, p: Parameters<typeof cb>[0]): void => cb(p)
+    ipcRenderer.on(IPC.fileSensed, h)
+    return () => ipcRenderer.removeListener(IPC.fileSensed, h)
+  },
+  consumeFile: (path) => ipcRenderer.invoke(IPC.fileConsume, { path }),
+  setSettingsActive: (open) => ipcRenderer.send(IPC.settingsActive, open),
+  setPetBounds: (bounds) => ipcRenderer.send(IPC.petBoundsUpdate, bounds),
   setHover: (over) => ipcRenderer.send(IPC.petHover, over)
 }
 

@@ -16,11 +16,65 @@ export interface ChatMessage {
   content: string
 }
 
-export type AnimationClip = 'idle' | 'walk' | 'happy' | 'talking' | 'petted' | 'sleepy'
+export type AnimationClip = 'idle' | 'walk' | 'happy' | 'talking' | 'petted' | 'sleepy' | 'curious' | 'excited'
 
 export interface PublicSettings {
+  provider: 'anthropic' | 'openai-compatible'
   model: string
+  baseUrl: string
   hasKey: boolean
+}
+
+export interface FilePromptPayload {
+  path: string
+}
+
+export interface FileSensedPayload {
+  name: string
+  path: string
+  distance: number
+}
+
+export type FileConsumeResult =
+  | { ok: true; name: string; preview: string }
+  | { ok: false; name: string; reason: 'too-large' | 'unsupported' | 'unreadable' }
+
+export interface IngestedFile {
+  name: string
+  path: string
+  preview: string
+  ingestedAt: number
+}
+
+export interface ConversationMessage extends ChatMessage {
+  createdAt: number
+}
+
+export interface RelationshipState {
+  intimacy: number
+  xp: number
+  level: number
+  updatedAt: number
+}
+
+export interface PersonalityState {
+  playful: number
+  clingy: number
+  curious: number
+  updatedAt: number
+}
+
+export interface MemoryFact {
+  content: string
+  source: string
+  createdAt: number
+}
+
+export interface BoundsRect {
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 // IPC 频道名（契约单一来源）
@@ -33,7 +87,13 @@ export const IPC = {
   chatStart: 'chat:start',
   chatDelta: 'chat:delta',
   chatDone: 'chat:done',
-  petHover: 'pet:hover'
+  petHover: 'pet:hover',
+  petBoundsUpdate: 'pet:bounds-update',
+  settingsOpen: 'settings:open',
+  settingsActive: 'settings:active',
+  filePrompt: 'file:prompt',
+  fileSensed: 'file:sensed',
+  fileConsume: 'file:consume'
 } as const
 
 // 渲染层经 preload 暴露的 API 形状
@@ -42,10 +102,16 @@ export interface PetApi {
   sendEvent(event: PetEvent): Promise<PetState>
   onState(cb: (s: PetState) => void): () => void
   getSettings(): Promise<PublicSettings>
-  saveSettings(input: { model: string; apiKey?: string }): Promise<PublicSettings>
+  saveSettings(input: { provider?: PublicSettings['provider']; model: string; baseUrl?: string; apiKey?: string }): Promise<PublicSettings>
   startChat(messages: ChatMessage[]): Promise<{ id: string }>
   onChatDelta(cb: (p: { id: string; text: string }) => void): () => void
   onChatDone(cb: (p: { id: string; full: string; error?: string }) => void): () => void
+  onSettingsOpen(cb: () => void): () => void
+  onFilePrompt(cb: (p: FilePromptPayload) => void): () => void
+  onFileSensed(cb: (p: FileSensedPayload) => void): () => void
+  consumeFile(path: string): Promise<FileConsumeResult>
+  setSettingsActive(open: boolean): void
+  setPetBounds(bounds: BoundsRect): void
   setHover(over: boolean): void
 }
 
