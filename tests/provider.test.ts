@@ -22,3 +22,12 @@ describe('extractTextDelta', () => {
     expect(extractTextDelta({ type: 'content_block_delta', delta: { type: 'input_json_delta', partial_json: '{' } })).toBeNull()
   })
 })
+
+describe('无 Key 兜底', () => {
+  it('MockProvider 给定兜底句会逐字产出', async () => {
+    const p = new MockProvider('去设置填 Key')
+    let acc = ''
+    for await (const c of p.chat([], 's', { model: 'mock' })) acc += c
+    expect(acc).toBe('去设置填 Key')
+  })
+})

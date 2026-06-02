@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react'
+
+export function SettingsPanel({ onClose }: { onClose: () => void }) {
+  const [model, setModel] = useState('claude-sonnet-4-6')
+  const [apiKey, setApiKey] = useState('')
+  const [hasKey, setHasKey] = useState(false)
+
+  useEffect(() => {
+    window.petApi.getSettings().then((s) => {
+      setModel(s.model)
+      setHasKey(s.hasKey)
+    })
+  }, [])
+
+  const save = async (): Promise<void> => {
+    const res = await window.petApi.saveSettings({ model, apiKey: apiKey || undefined })
+    setHasKey(res.hasKey)
+    setApiKey('')
+    onClose()
+  }
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: 16,
+        top: 52,
+        width: 320,
+        background: 'rgba(20,20,28,0.92)',
+        borderRadius: 8,
+        padding: 14,
+        color: '#fff',
+        font: '13px sans-serif',
+        boxShadow: '0 10px 28px rgba(0,0,0,0.28)'
+      }}
+    >
+      <div style={{ fontWeight: 600, marginBottom: 8 }}>设置</div>
+      <label>
+        模型
+        <input
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          style={{ boxSizing: 'border-box', width: '100%', marginTop: 4, padding: 6, borderRadius: 6, border: 'none' }}
+        />
+      </label>
+      <label style={{ display: 'block', marginTop: 10 }}>
+        Anthropic API Key {hasKey && <span style={{ color: '#8be28b' }}>（已配置）</span>}
+        <input
+          type="password"
+          value={apiKey}
+          onChange={(e) => setApiKey(e.target.value)}
+          placeholder={hasKey ? '留空则不修改' : 'sk-ant-...'}
+          style={{ boxSizing: 'border-box', width: '100%', marginTop: 4, padding: 6, borderRadius: 6, border: 'none' }}
+        />
+      </label>
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        <button onClick={() => void save()}>保存</button>
+        <button onClick={onClose}>关闭</button>
+      </div>
+    </div>
+  )
+}

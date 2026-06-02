@@ -1824,7 +1824,7 @@ git commit -m "feat(ai): prompt assembly (persona + state + history window)"
 
 **说明：** 实现此任务前，先用 `claude-api` 技能核对 `@anthropic-ai/sdk` 的流式 API 与提示缓存写法（避免凭记忆写错 SDK 形状）。系统提示块加 `cache_control: { type: 'ephemeral' }` 实现 spec §6 的提示缓存。需真实 Key，CI 不跑；运行期冒烟在 Task 18/20 验证。
 
-- [ ] **Step 1: 实现适配器**
+- [x] **Step 1: 实现适配器**
 
 `src/main/ai/anthropic-adapter.ts`：
 ```ts
@@ -1858,7 +1858,7 @@ export class AnthropicAdapter implements AIProvider {
 }
 ```
 
-- [ ] **Step 2: typecheck**
+- [x] **Step 2: typecheck**
 
 Run: `npm run typecheck`
 Expected: 无报错（若 SDK 类型对 `system` 数组/`cache_control` 有出入，按 `claude-api` 技能核对的形状微调）。
@@ -1880,7 +1880,7 @@ git commit -m "feat(ai): anthropic streaming adapter with prompt caching"
 - Modify: `src/renderer/App.tsx`
 - Test: `tests/chat-panel.test.tsx`
 
-- [ ] **Step 1: 主进程聊天 handler（流式推送 + 断网兜底）**
+- [x] **Step 1: 主进程聊天 handler（流式推送 + 断网兜底）**
 
 在 `src/main/ipc/handlers.ts` 顶部补依赖，并在 `registerHandlers` 内追加 chat handler：
 ```ts
@@ -1935,7 +1935,7 @@ const FALLBACK_LINES = [
   })
 ```
 
-- [ ] **Step 2: ChatPanel 组件**
+- [x] **Step 2: ChatPanel 组件**
 
 `src/renderer/chat/ChatPanel.tsx`：
 ```tsx
@@ -2000,7 +2000,7 @@ export function ChatPanel({ onTalking }: Props): JSX.Element {
 }
 ```
 
-- [ ] **Step 3: App.tsx 接入 ChatPanel + talking 状态**
+- [x] **Step 3: App.tsx 接入 ChatPanel + talking 状态**
 
 更新 `src/renderer/App.tsx`：
 ```tsx
@@ -2033,7 +2033,7 @@ export function App(): JSX.Element {
 ```
 > 注：给 `PetCanvas` 增加 `talking?: boolean` prop，并在其渲染循环里把 `isTalking: talking` 传给 `selectClip`（用一个 `talkingRef` 同步，和 `stateRef` 同模式）。
 
-- [ ] **Step 4: ChatPanel 组件冒烟测试（jsdom）**
+- [x] **Step 4: ChatPanel 组件冒烟测试（jsdom）**
 
 `tests/chat-panel.test.tsx`：
 ```tsx
@@ -2081,7 +2081,7 @@ git commit -m "feat(chat): streaming chat IPC + ChatPanel UI + mock/no-key fallb
 - Create: `src/renderer/settings/SettingsPanel.tsx`
 - Modify: `src/renderer/App.tsx`
 
-- [ ] **Step 1: settings 的 IPC handler**
+- [x] **Step 1: settings 的 IPC handler**
 
 在 `registerHandlers` 内追加：
 ```ts
@@ -2100,7 +2100,7 @@ import type { PublicSettings } from '../shared/types'
   })
 ```
 
-- [ ] **Step 2: SettingsPanel 组件**
+- [x] **Step 2: SettingsPanel 组件**
 
 `src/renderer/settings/SettingsPanel.tsx`：
 ```tsx
@@ -2145,7 +2145,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }): JSX.Element
 }
 ```
 
-- [ ] **Step 3: App.tsx 加设置开关（用键盘快捷键或一个小按钮触发）**
+- [x] **Step 3: App.tsx 加设置开关（用键盘快捷键或一个小按钮触发）**
 
 在 `App.tsx` 增加 `const [showSettings, setShowSettings] = useState(false)`，渲染一个固定在左上角的齿轮按钮切换，并条件渲染 `<SettingsPanel onClose={() => setShowSettings(false)} />`。
 ```tsx
@@ -2177,11 +2177,11 @@ git commit -m "feat(settings): provider key + model panel wired to safeStorage (
 - Modify: `src/renderer/pet/PetCanvas.tsx`（确认 `talking` 已贯通）
 - Test: `tests/provider.test.ts`（兜底选择的小补充）
 
-- [ ] **Step 1: 确认 talking 贯通**
+- [x] **Step 1: 确认 talking 贯通**
 
 检查 `PetCanvas.tsx`：新增 `talking?: boolean` prop，内部 `const talkingRef = useRef(talking); talkingRef.current = talking`，并在渲染循环 `selectClip({... isTalking: talkingRef.current ...})`。若 Task 18 Step 3 已加则跳过。
 
-- [ ] **Step 2: 给兜底加一个纯函数测试**
+- [x] **Step 2: 给兜底加一个纯函数测试**
 
 在 `tests/provider.test.ts` 追加：
 ```ts
@@ -2217,7 +2217,7 @@ git commit -m "feat(pet): talking animation on stream + verify fallback"
 **Files:**
 - Modify: `src/main/index.ts`
 
-- [ ] **Step 1: 主进程定时衰减并推送渲染层**
+- [x] **Step 1: 主进程定时衰减并推送渲染层**
 
 在 `src/main/index.ts` 的 `whenReady` 内、注册 handlers 之后追加：
 ```ts
@@ -2263,11 +2263,11 @@ git commit -m "feat(main): periodic tick loop + state push + quit persistence (M
 - Modify: `package.json`
 - Create: `electron-builder.yml`
 
-- [ ] **Step 1: 安装 electron-builder**
+- [x] **Step 1: 安装 electron-builder**
 
 Run: `npm i -D electron-builder`
 
-- [ ] **Step 2: 写 `electron-builder.yml`**
+- [x] **Step 2: 写 `electron-builder.yml`**
 
 ```yaml
 appId: com.brochang.bropet
@@ -2282,7 +2282,7 @@ mac:
   category: public.app-category.utilities
 ```
 
-- [ ] **Step 3: package.json 增加打包脚本**
+- [x] **Step 3: package.json 增加打包脚本**
 
 在 `scripts` 增加：
 ```json
