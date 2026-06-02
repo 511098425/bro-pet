@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { PetEventType, PetState } from '../../shared/types'
 import { applyClip, selectClip } from './animator'
-import { fileDragTarget, shouldTeaseFile } from './fileInteraction'
+import { fileDragTarget, fileDropMessage, isReadableTextFile, shouldTeaseFile } from './fileInteraction'
 import { pickFileTeaseLine } from './filePrompt'
 import { dragLoco, initialLoco, PET_SIZE, stepLoco, type Bounds } from './locomotion'
 import { buildMinion } from './minion'
@@ -116,7 +116,17 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
     }
     const onDrop = (e: DragEvent): void => {
       e.preventDefault()
-      if (e.dataTransfer?.files.length) showBubble('先放这儿，我现在只能闻闻，后面再认真吃文件。')
+      const file = e.dataTransfer?.files[0]
+      if (file) {
+        if (!isReadableTextFile(file)) {
+          showBubble(fileDropMessage(file, ''))
+        } else {
+          file
+            .text()
+            .then((text) => showBubble(fileDropMessage(file, text)))
+            .catch(() => showBubble(`${file.name} 我读不了，可能被系统拦住了。`))
+        }
+      }
       fileDrag = { active: false, pointer: { x: 0, y: 0 }, teased: false }
       window.petApi.setHover(false)
     }
