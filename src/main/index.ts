@@ -1,27 +1,33 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, type Tray } from 'electron'
 import { join } from 'node:path'
+import { createOverlayWindow } from './shell/window'
+import { createTray } from './shell/tray'
+import { Store } from './persistence/store'
+import { registerHandlers } from './ipc/handlers'
+
+let win: BrowserWindow | null = null
+let tray: Tray | null = null
 
 function createWindow(): void {
-  const win = new BrowserWindow({
-    width: 400,
-    height: 400,
-    transparent: true,
-    frame: false,
-    resizable: false,
-    webPreferences: { preload: join(__dirname, '../preload/index.js') }
-  })
-  if (process.env.ELECTRON_RENDERER_URL) {
-    win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  win = createOverlayWindow()
 }
 
 app.whenReady().then(() => {
+  const userDataDir = app.getPath('userData')
+  const store = new Store(join(userDataDir, 'bro-pet.db'))
+  registerHandlers({ store, getWin: () => win, userDataDir, now: () => Date.now() })
+
   createWindow()
+  tray = createTray(() => win)
+  console.log('[main] bro-pet ready: window + tray + ipc')
+
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
+})
+
+app.on('before-quit', () => {
+  tray?.destroy()
 })
 
 app.on('window-all-closed', () => {

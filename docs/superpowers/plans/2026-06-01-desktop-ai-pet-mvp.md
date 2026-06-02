@@ -1086,7 +1086,7 @@ git commit -m "feat(ipc): contextBridge petApi + state/persist handlers + clickt
 - Create: `src/renderer/pet/minion.ts`
 - Test: `tests/minion.test.ts`
 
-- [ ] **Step 1: 写失败测试（结构断言，无需 WebGL）**
+- [x] **Step 1: 写失败测试（结构断言，无需 WebGL）**
 
 `tests/minion.test.ts`：
 ```ts
@@ -1109,12 +1109,12 @@ describe('buildMinion', () => {
 })
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `npx vitest run tests/minion.test.ts`
 Expected: FAIL（`buildMinion` 不存在）。
 
-- [ ] **Step 3: 实现 `buildMinion`**
+- [x] **Step 3: 实现 `buildMinion`**
 
 `src/renderer/pet/minion.ts`：
 ```ts
@@ -1204,7 +1204,7 @@ export function buildMinion(): MinionParts {
 }
 ```
 
-- [ ] **Step 4: 运行确认通过**
+- [x] **Step 4: 运行确认通过**
 
 Run: `npx vitest run tests/minion.test.ts`
 Expected: PASS。
@@ -1224,7 +1224,7 @@ git commit -m "feat(pet): procedural minion mesh (M4)"
 - Create: `src/renderer/pet/animator.ts`
 - Test: `tests/animator.test.ts`
 
-- [ ] **Step 1: 写失败测试（纯 `selectClip` 优先级）**
+- [x] **Step 1: 写失败测试（纯 `selectClip` 优先级）**
 
 `tests/animator.test.ts`：
 ```ts
@@ -1262,12 +1262,12 @@ describe('selectClip 优先级', () => {
 })
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `npx vitest run tests/animator.test.ts`
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 animator（纯选择 + 逐帧变换）**
+- [x] **Step 3: 实现 animator（纯选择 + 逐帧变换）**
 
 `src/renderer/pet/animator.ts`：
 ```ts
@@ -1335,7 +1335,7 @@ export function applyClip(parts: MinionParts, clip: AnimationClip, t: number): v
 }
 ```
 
-- [ ] **Step 4: 运行确认通过**
+- [x] **Step 4: 运行确认通过**
 
 Run: `npx vitest run tests/animator.test.ts`
 Expected: PASS。
@@ -1355,7 +1355,7 @@ git commit -m "feat(pet): animation clip selection + per-frame transforms"
 - Create: `src/renderer/pet/locomotion.ts`
 - Test: `tests/locomotion.test.ts`
 
-- [ ] **Step 1: 写失败测试（纯 `stepLoco`，注入 rng）**
+- [x] **Step 1: 写失败测试（纯 `stepLoco`，注入 rng）**
 
 `tests/locomotion.test.ts`：
 ```ts
@@ -1395,12 +1395,12 @@ describe('stepLoco', () => {
 })
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `npx vitest run tests/locomotion.test.ts`
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 locomotion**
+- [x] **Step 3: 实现 locomotion**
 
 `src/renderer/pet/locomotion.ts`：
 ```ts
@@ -1472,7 +1472,7 @@ export function stepLoco(
 }
 ```
 
-- [ ] **Step 4: 运行确认通过**
+- [x] **Step 4: 运行确认通过**
 
 Run: `npx vitest run tests/locomotion.test.ts`
 Expected: PASS。
@@ -1492,7 +1492,7 @@ git commit -m "feat(pet): pure locomotion step with edge clamping"
 - Create: `src/renderer/pet/PetCanvas.tsx`
 - Modify: `src/renderer/App.tsx`
 
-- [ ] **Step 1: 写 PetCanvas**
+- [x] **Step 1: 写 PetCanvas**
 
 `src/renderer/pet/PetCanvas.tsx`：
 ```tsx
@@ -1608,7 +1608,7 @@ export function PetCanvas({ state, onEvent }: Props): JSX.Element {
 }
 ```
 
-- [ ] **Step 2: App.tsx 接入 PetCanvas + 状态轮询**
+- [x] **Step 2: App.tsx 接入 PetCanvas + 状态轮询**
 
 `src/renderer/App.tsx`：
 ```tsx
@@ -1653,7 +1653,7 @@ git commit -m "feat(pet): three.js canvas + locomotion + petting + clickthrough 
 - Create: `src/main/ai/provider.ts`
 - Test: `tests/provider.test.ts`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 `tests/provider.test.ts`：
 ```ts
@@ -1682,12 +1682,12 @@ describe('extractTextDelta', () => {
 })
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `npx vitest run tests/provider.test.ts`
 Expected: FAIL。
 
-- [ ] **Step 3: 实现接口 + Mock + 解析器**
+- [x] **Step 3: 实现接口 + Mock + 解析器**
 
 `src/main/ai/provider.ts`：
 ```ts
@@ -1723,7 +1723,7 @@ export function extractTextDelta(event: unknown): string | null {
 }
 ```
 
-- [ ] **Step 4: 运行确认通过**
+- [x] **Step 4: 运行确认通过**
 
 Run: `npx vitest run tests/provider.test.ts`
 Expected: PASS。
@@ -1743,7 +1743,7 @@ git commit -m "feat(ai): AIProvider interface + MockProvider + delta parser (M5)
 - Create: `src/main/ai/prompt.ts`
 - Test: `tests/prompt.test.ts`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 `tests/prompt.test.ts`：
 ```ts
@@ -1776,12 +1776,12 @@ describe('buildMessages', () => {
 })
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `npx vitest run tests/prompt.test.ts`
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 prompt.ts**
+- [x] **Step 3: 实现 prompt.ts**
 
 `src/main/ai/prompt.ts`：
 ```ts
@@ -1803,7 +1803,7 @@ export function buildMessages(history: ChatMessage[], userText: string, maxTurns
 }
 ```
 
-- [ ] **Step 4: 运行确认通过**
+- [x] **Step 4: 运行确认通过**
 
 Run: `npx vitest run tests/prompt.test.ts`
 Expected: PASS。
