@@ -20,7 +20,13 @@ beforeEach(() => {
 describe('SettingsPanel', () => {
   it('加载当前模型和 Key 状态，并保存模型与新 Key', async () => {
     const onClose = vi.fn()
-    render(<SettingsPanel onClose={onClose} />)
+    const { container } = render(<SettingsPanel onClose={onClose} />)
+
+    const panel = container.firstElementChild as HTMLElement
+    fireEvent.pointerEnter(panel)
+    expect(window.petApi.setHover).toHaveBeenCalledWith(true)
+    fireEvent.pointerLeave(panel)
+    expect(window.petApi.setHover).toHaveBeenCalledWith(false)
 
     const modelInput = await screen.findByDisplayValue('claude-test')
     expect(screen.getByText('（已配置）')).toBeTruthy()

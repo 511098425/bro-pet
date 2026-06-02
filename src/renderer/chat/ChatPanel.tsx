@@ -41,6 +41,8 @@ export function ChatPanel({ onTalking }: Props) {
 
   return (
     <div
+      onPointerEnter={() => window.petApi.setHover(true)}
+      onPointerLeave={() => window.petApi.setHover(false)}
       style={{
         position: 'absolute',
         right: 16,

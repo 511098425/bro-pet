@@ -21,6 +21,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <div
+      onPointerEnter={() => window.petApi.setHover(true)}
+      onPointerLeave={() => window.petApi.setHover(false)}
       style={{
         position: 'absolute',
         left: 16,

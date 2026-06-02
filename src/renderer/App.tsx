@@ -25,6 +25,8 @@ export function App() {
       <ChatPanel onTalking={setTalking} />
       {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
       <button
+        onPointerEnter={() => window.petApi.setHover(true)}
+        onPointerLeave={() => window.petApi.setHover(false)}
         onClick={() => setShowSettings((v) => !v)}
         title="设置"
         style={{
