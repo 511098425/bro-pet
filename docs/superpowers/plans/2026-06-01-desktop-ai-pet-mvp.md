@@ -16,6 +16,12 @@
 3. **pin `vite@7` + `@vitejs/plugin-react@5`**：最新 `vite@8` 与 `electron-vite@5` 的 peer 范围（`vite ^5||^6||^7`）冲突。
 4. **React 组件去掉 `: JSX.Element` 返回标注**：React 19 的 `@types/react` 不再暴露全局 `JSX` 命名空间，改用类型推断。
 
+**2026-06-02 执行状态更新：**
+- M0-M6 主体已按当前实现完成并提交；早期逐步 commit 未完全按计划中的每个 Step 单独拆分，实际以现有提交历史为准。
+- 自动验证已通过：`npm test`（12 files / 41 tests）、`npm run typecheck`、`npm run build`、`npm run dist`。
+- 打包产物已验证可通过 macOS `.app` 方式启动：`open dist/mac/bro-pet.app` 后主进程、GPU/Network/Renderer helper 均保持运行。直接执行 `Contents/MacOS/bro-pet` 会触发 `signal 6`，不作为用户真实启动路径。
+- 尚需人工确认的项目：桌面视觉/交互细节（透明层、点击穿透、拖拽、托盘菜单）以及真实 Anthropic Key 下的 Claude 流式回复。
+
 ---
 
 ## 文件结构（决策锁定）
@@ -2289,15 +2295,17 @@ mac:
 "dist": "electron-vite build && electron-builder --dir"
 ```
 
-- [ ] **Step 4: 构建产物冒烟**
+- [x] **Step 4: 构建产物冒烟**
 
 Run: `npm run dist`
 Expected: `dist/mac*/bro-pet.app` 生成；双击运行，小黄人出现在桌面（与 `npm run dev` 行为一致）。
 
+Result（2026-06-02）：`npm run dist` 成功生成 `dist/mac/bro-pet.app`；`open dist/mac/bro-pet.app` 后进程保持运行。未签名、默认 Electron 图标、缺 package author 均为 builder 提示，不阻塞 MVP dir 产物。
+
 - [ ] **Step 5: 端到端冒烟清单（spec §16 关键流程）**
 
 逐条人工确认：
-- [ ] 启动即见透明桌面上的小黄人，自动游走 + 待机动画。
+- [ ] 启动即见透明桌面上的小黄人，自动游走 + 待机动画。（进程级启动已验证；视觉需人工确认）
 - [ ] 鼠标移到它身上可交互、移开穿透到桌面图标。
 - [ ] 点它 → 被摸动画 + mood 上升；拖它 → drag。
 - [ ] 托盘「显示/隐藏」「退出」可用。
@@ -2305,7 +2313,7 @@ Expected: `dist/mac*/bro-pet.app` 生成；双击运行，小黄人出现在桌�
 - [ ] 断网/错 Key → 性格化兜底，不崩。
 - [ ] 重启后数值与设置（含 Key 已配置态）保留。
 
-- [ ] **Step 6: 全量测试 + commit**
+- [x] **Step 6: 全量测试 + commit**
 
 Run: `npm test`
 Expected: 全部测试通过。
@@ -2313,6 +2321,8 @@ Expected: 全部测试通过。
 git add package.json electron-builder.yml
 git commit -m "build: electron-builder packaging + e2e smoke checklist (M6)"
 ```
+
+Result（2026-06-02）：`npm test` 通过（12 files / 41 tests）。最终计划状态同步单独提交。
 
 ---
 
