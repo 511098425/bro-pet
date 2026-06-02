@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { PetEventType, PetState } from '../../shared/types'
 import { applyClip, selectClip } from './animator'
+import { fileDragTarget, shouldTeaseFile } from './fileInteraction'
 import { pickFileTeaseLine } from './filePrompt'
 import { dragLoco, initialLoco, PET_SIZE, stepLoco, type Bounds } from './locomotion'
 import { buildMinion } from './minion'
@@ -48,6 +49,11 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
     const bounds: Bounds = { width: window.innerWidth, height: window.innerHeight }
     let loco = initialLoco(bounds, performance.timeOrigin + performance.now())
     let bubbleTimer = 0
+    let fileDrag: { active: boolean; pointer: { x: number; y: number }; teased: boolean } = {
+      active: false,
+      pointer: { x: 0, y: 0 },
+      teased: false
+    }
     const showBubble = (text: string): void => {
       setBubble(text)
       window.clearTimeout(bubbleTimer)
@@ -103,15 +109,40 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
     }
     const onDragOver = (e: DragEvent): void => {
       e.preventDefault()
-      if (e.dataTransfer?.types.includes('Files')) showBubble(pickFileTeaseLine())
+      if (!e.dataTransfer?.types.includes('Files')) return
+      e.dataTransfer.dropEffect = 'copy'
+      window.petApi.setHover(true)
+      fileDrag = { active: true, pointer: { x: e.clientX, y: e.clientY }, teased: fileDrag.teased }
     }
     const onDrop = (e: DragEvent): void => {
       e.preventDefault()
       if (e.dataTransfer?.files.length) showBubble('先放这儿，我现在只能闻闻，后面再认真吃文件。')
+      fileDrag = { active: false, pointer: { x: 0, y: 0 }, teased: false }
+      window.petApi.setHover(false)
+    }
+    const onWindowDragEnter = (e: DragEvent): void => {
+      if (!e.dataTransfer?.types.includes('Files')) return
+      e.preventDefault()
+      window.petApi.setHover(true)
+      fileDrag = { active: true, pointer: { x: e.clientX, y: e.clientY }, teased: false }
+    }
+    const onWindowDragOver = (e: DragEvent): void => {
+      if (!e.dataTransfer?.types.includes('Files')) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+      fileDrag = { ...fileDrag, active: true, pointer: { x: e.clientX, y: e.clientY } }
+    }
+    const onWindowDragLeave = (e: DragEvent): void => {
+      if (e.clientX !== 0 || e.clientY !== 0) return
+      fileDrag = { active: false, pointer: { x: 0, y: 0 }, teased: false }
+      window.petApi.setHover(false)
     }
     mount.addEventListener('pointerdown', onDown)
     mount.addEventListener('dragover', onDragOver)
-    mount.addEventListener('drop', onDrop)
+    window.addEventListener('dragenter', onWindowDragEnter)
+    window.addEventListener('dragover', onWindowDragOver)
+    window.addEventListener('dragleave', onWindowDragLeave)
+    window.addEventListener('drop', onDrop)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
 
@@ -123,7 +154,21 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
       const dt = Math.min(0.05, (nowPerf - last) / 1000)
       last = nowPerf
 
-      if (!dragging.active) loco = stepLoco(loco, dt, now, bounds, Math.random)
+      if (!dragging.active && fileDrag.active) {
+        loco = stepLoco(
+          { ...loco, mode: 'walking', target: fileDragTarget(fileDrag.pointer, bounds), restUntil: now },
+          dt,
+          now,
+          bounds,
+          Math.random
+        )
+        if (!fileDrag.teased && shouldTeaseFile(loco, fileDrag.pointer)) {
+          showBubble(pickFileTeaseLine())
+          fileDrag = { ...fileDrag, teased: true }
+        }
+      } else if (!dragging.active) {
+        loco = stepLoco(loco, dt, now, bounds, Math.random)
+      }
       mount.style.transform = `translate(${loco.x}px, ${loco.y}px)`
 
       const currentState = stateRef.current
@@ -150,7 +195,10 @@ export function PetCanvas({ state, onEvent, talking = false }: Props) {
       mount.removeEventListener('pointerleave', onLeave)
       mount.removeEventListener('pointerdown', onDown)
       mount.removeEventListener('dragover', onDragOver)
-      mount.removeEventListener('drop', onDrop)
+      window.removeEventListener('dragenter', onWindowDragEnter)
+      window.removeEventListener('dragover', onWindowDragOver)
+      window.removeEventListener('dragleave', onWindowDragLeave)
+      window.removeEventListener('drop', onDrop)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.clearTimeout(bubbleTimer)
